@@ -1,15 +1,20 @@
 # [Problem 2053: Kth Distinct String in an Array](https://leetcode.com/problems/kth-distinct-string-in-an-array/description/?envType=daily-question)
 
 ## Initial thoughts (stream-of-consciousness)
-I need to find the k-th string that appears exactly once in the array, considering the original order. First thing that comes to mind is counting occurrences (one pass) and then scanning the array in order to pick out strings with count == 1 until I reach the k-th such string. I could also try keeping an ordered map of counts (OrderedDict) but a simple counter + second pass is straightforward and O(n). Edge cases: fewer than k distinct strings -> return "". Strings are short so hashing/counting is cheap.
+The problem asks for the `k`-th string that appears exactly once in the array, considering the order of appearance. If there aren't enough such strings, return `""`.
+
+A straightforward approach comes to mind:
+1. Count how many times each string appears.
+2. Scan the array from left to right, keeping track of how many distinct (frequency == 1) strings we've seen.
+3. When we reach the `k`-th one, return it immediately.
+4. If the scan finishes without finding `k` distinct strings, return `""`.
+
+Because the array length is at most 1000, an O(n) solution with a hash map is more than efficient enough.
 
 ## Refining the problem, round 2 thoughts
-Two-pass approach:
-1. Count frequency of each string (hash map / Counter).
-2. Iterate arr in order and decrement k each time we see a string with freq == 1; when k reaches 0 return the string.
-If finished loop without finding k distinct strings return "".
-
-Time complexity: O(n * L) where L is average string length (hashing/comparisons); given constraints L <= 5 this is effectively O(n). Space: O(n) for the frequency map. This is simple, clear, and efficient. No tricky corner cases besides returning "" when not enough distinct strings.
+- **Edge cases**: `k` might be larger than the total number of distinct strings; we must return `""`. All strings could be distinct, or none could be distinct.
+- **Order matters**: We cannot just sort distinct strings; we must preserve original order, so a second pass over `arr` is required after counting frequencies.
+- **Complexity**: One pass to count (`O(n)`), one pass to find the answer (`O(n)`), and a hash map of size up to `n` (`O(n)` space). This is optimal for this problem.
 
 ## Attempted solution(s)
 ```python
@@ -18,15 +23,24 @@ from typing import List
 
 class Solution:
     def kthDistinct(self, arr: List[str], k: int) -> str:
+        """
+        Returns the k-th distinct string (appears exactly once) in arr,
+        preserving the order of appearance. If fewer than k distinct
+        strings exist, returns an empty string.
+        """
         freq = Counter(arr)
+        
+        distinct_seen = 0
         for s in arr:
             if freq[s] == 1:
-                k -= 1
-                if k == 0:
+                distinct_seen += 1
+                if distinct_seen == k:
                     return s
+        
         return ""
 ```
-- Approach: Count frequencies with Counter, then scan arr in original order and return the k-th string whose frequency is 1.
-- Time complexity: O(n * L) for n = len(arr) and L = average string length (hashing costs). With L <= 5 by constraints this is effectively O(n).
-- Space complexity: O(n) for the frequency map.
-- Implementation details: Using Counter from collections keeps the code concise and clear; iterating arr preserves original order as required. If there are fewer than k distinct strings the function returns an empty string "".
+
+- **Approach**: Use `Counter` to tally frequencies in one pass. Then iterate through `arr` again; every time we encounter a string with frequency 1, we increment a counter. When that counter equals `k`, we return the current string. If the loop ends, return `""`.
+- **Time Complexity**: O(n), where n is `len(arr)` — two linear passes.
+- **Space Complexity**: O(n) for the frequency map.
+- **Implementation details**: `Counter` from `collections` simplifies counting; no extra imports are strictly necessary but it makes the code clean and readable.
